@@ -9,6 +9,9 @@ on:
 jobs:
   build:
 
+    permissions:
+      contents: read
+
     runs-on: ${{ matrix.runs-on }}
     strategy:
       fail-fast: false
