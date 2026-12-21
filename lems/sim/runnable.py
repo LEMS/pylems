@@ -11,6 +11,7 @@ from lems.base.errors import SimBuildError
 from lems.sim.recording import Recording
 
 import ast
+import keyword
 import sys
 
 from math import *
@@ -91,18 +92,23 @@ class Reflective(LEMSBase):
         del l["__generated_function__"]
 
     def add_instance_variable(self, variable, initial_value):
+        if not isinstance(variable, str) or not variable.isidentifier() or keyword.iskeyword(variable):
+            raise SimBuildError("Invalid variable name '{0}'".format(variable))
+        if isinstance(initial_value, str):
+            try:
+                initial_value = ast.literal_eval(initial_value)
+            except (ValueError, SyntaxError):
+                raise SimBuildError("Invalid initial value for variable '{0}'".format(variable))
         self.instance_variables.append(variable)
-
-        code_string = "self.{0} = {1}\nself.{0}_shadow = {1}".format(
-            variable, initial_value
-        )
-        exec(compile(ast.parse(code_string), "<unknown>", "exec"))
+        self.__dict__[variable] = initial_value
+        self.__dict__[variable + "_shadow"] = initial_value
 
     def add_derived_variable(self, variable):
+        if not isinstance(variable, str) or not variable.isidentifier() or keyword.iskeyword(variable):
+            raise SimBuildError("Invalid variable name '{0}'".format(variable))
         self.derived_variables.append(variable)
-
-        code_string = "self.{0} = {1}\nself.{0}_shadow = {1}".format(variable, 0)
-        exec(compile(ast.parse(code_string), "<unknown>", "exec"))
+        self.__dict__[variable] = 0
+        self.__dict__[variable + "_shadow"] = 0
 
     def add_text_variable(self, variable, value):
         self.__dict__[variable] = value
